@@ -113,6 +113,12 @@ $pconfig['backend'] = config_get_path('system/webgui/backend');
 
 $pconfig['auth_refresh_time'] = config_get_path('system/webgui/auth_refresh_time');
 
+$pconfig['pwpolicy_minlen'] = config_get_path('system/webgui/pwpolicy/minlen');
+$pconfig['pwpolicy_requpper'] = config_path_enabled('system/webgui/pwpolicy', 'requpper');
+$pconfig['pwpolicy_reqlower'] = config_path_enabled('system/webgui/pwpolicy', 'reqlower');
+$pconfig['pwpolicy_reqdigit'] = config_path_enabled('system/webgui/pwpolicy', 'reqdigit');
+$pconfig['pwpolicy_reqspecial'] = config_path_enabled('system/webgui/pwpolicy', 'reqspecial');
+
 // Page title for main admin
 $pgtitle = array(gettext("System"), gettext("User Manager"), gettext("Settings"));
 $pglinks = array("", "system_usermanager.php", "@self");
@@ -156,6 +162,11 @@ if ($_POST) {
 		$input_errors[] = gettext("Invalid password hash algorithm value.");
 	}
 
+	if ($_POST['pwpolicy_minlen'] != "" &&
+	    (!is_numericint($_POST['pwpolicy_minlen']) || $_POST['pwpolicy_minlen'] < 0)) {
+		$input_errors[] = gettext("Minimum password length must be a non-negative integer.");
+	}
+
 	if (!$input_errors) {
 		if ($_POST['authmode'] != "Local Database") {
 			$authsrv = auth_get_authserver($_POST['authmode']);
@@ -192,6 +203,20 @@ if ($_POST) {
 			config_set_path('system/webgui/auth_refresh_time', intval($_POST['auth_refresh_time']));
 		} else {
 			config_del_path('system/webgui/auth_refresh_time');
+		}
+
+		if (isset($_POST['pwpolicy_minlen']) && $_POST['pwpolicy_minlen'] != "" && intval($_POST['pwpolicy_minlen']) > 0) {
+			config_set_path('system/webgui/pwpolicy/minlen', intval($_POST['pwpolicy_minlen']));
+		} else {
+			config_del_path('system/webgui/pwpolicy/minlen');
+		}
+
+		foreach (array('requpper', 'reqlower', 'reqdigit', 'reqspecial') as $pwreq) {
+			if (isset($_POST['pwpolicy_' . $pwreq])) {
+				config_set_path('system/webgui/pwpolicy/' . $pwreq, true);
+			} else {
+				config_del_path('system/webgui/pwpolicy/' . $pwreq);
+			}
 		}
 
 		write_config("User Manager Settings saved");
@@ -277,6 +302,47 @@ $section->addInput(new Form_Input(
 	['min' => 0, 'max' => 3600]
 ))->setHelp('Time in seconds to cache authentication results. The default is 30 seconds, maximum 3600 (one hour). '.
 	'Shorter times result in more frequent queries to authentication servers.');
+
+$form->add($section);
+
+$section = new Form_Section('Password Policy');
+
+$section->addInput(new Form_Input(
+	'pwpolicy_minlen',
+	'Minimum length',
+	'number',
+	$pconfig['pwpolicy_minlen'],
+	['min' => 0]
+))->setHelp('Minimum number of characters required in local user passwords. '.
+	'Leave blank or 0 for no minimum. Applies only to the Local Database.');
+
+$section->addInput(new Form_Checkbox(
+	'pwpolicy_requpper',
+	'Uppercase letter',
+	'Require at least one uppercase letter (A-Z)',
+	$pconfig['pwpolicy_requpper']
+));
+
+$section->addInput(new Form_Checkbox(
+	'pwpolicy_reqlower',
+	'Lowercase letter',
+	'Require at least one lowercase letter (a-z)',
+	$pconfig['pwpolicy_reqlower']
+));
+
+$section->addInput(new Form_Checkbox(
+	'pwpolicy_reqdigit',
+	'Number',
+	'Require at least one number (0-9)',
+	$pconfig['pwpolicy_reqdigit']
+));
+
+$section->addInput(new Form_Checkbox(
+	'pwpolicy_reqspecial',
+	'Special character',
+	'Require at least one special character',
+	$pconfig['pwpolicy_reqspecial']
+));
 
 $form->addGlobal(new Form_Button(
 	'savetest',

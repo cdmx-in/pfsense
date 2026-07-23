@@ -663,6 +663,25 @@ function validate_password($username, $password) {
 	if ($username == $password) {
 		$errors[] = gettext("The password cannot be identical to the username.");
 	}
+
+	/* Admin-configurable complexity policy (all rules optional). */
+	$policy = config_get_path('system/webgui/pwpolicy', []);
+	$minlen = (int) ($policy['minlen'] ?? 0);
+	if (($minlen > 0) && (mb_strlen($password) < $minlen)) {
+		$errors[] = sprintf(gettext("The password must be at least %d characters long."), $minlen);
+	}
+	if (!empty($policy['requpper']) && !preg_match('/[A-Z]/', $password)) {
+		$errors[] = gettext("The password must contain at least one uppercase letter.");
+	}
+	if (!empty($policy['reqlower']) && !preg_match('/[a-z]/', $password)) {
+		$errors[] = gettext("The password must contain at least one lowercase letter.");
+	}
+	if (!empty($policy['reqdigit']) && !preg_match('/[0-9]/', $password)) {
+		$errors[] = gettext("The password must contain at least one number.");
+	}
+	if (!empty($policy['reqspecial']) && !preg_match('/[^A-Za-z0-9]/', $password)) {
+		$errors[] = gettext("The password must contain at least one special character.");
+	}
 	/* End rules for CE and Plus */
 
 	/* Plus-specific rules */
@@ -681,6 +700,25 @@ function get_validate_password_hints($prefix='', $suffix='<br/>') {
 	/* Rules for CE and Plus */
 	$hints[] = gettext('Current NIST guidelines prioritize password length over complexity.');
 	$hints[] = gettext('The password cannot be identical to the username.');
+
+	/* Admin-configurable complexity policy (all rules optional). */
+	$policy = config_get_path('system/webgui/pwpolicy', []);
+	$minlen = (int) ($policy['minlen'] ?? 0);
+	if ($minlen > 0) {
+		$hints[] = sprintf(gettext('The password must be at least %d characters long.'), $minlen);
+	}
+	if (!empty($policy['requpper'])) {
+		$hints[] = gettext('The password must contain at least one uppercase letter.');
+	}
+	if (!empty($policy['reqlower'])) {
+		$hints[] = gettext('The password must contain at least one lowercase letter.');
+	}
+	if (!empty($policy['reqdigit'])) {
+		$hints[] = gettext('The password must contain at least one number.');
+	}
+	if (!empty($policy['reqspecial'])) {
+		$hints[] = gettext('The password must contain at least one special character.');
+	}
 
 	/* Plus-specific rules */
 	/* End Plus-specific rules */
